@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Examen</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb;
+      --accent:#22d3ee; --good:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background:linear-gradient(120deg, #0b1022 0%, #0f172a 70%, #0b1022 100%); color:var(--text);
+    }
+    header{
+      padding:16px; text-align:center; border-bottom:1px solid #1f2937;
+      position:sticky; top:0; backdrop-filter:blur(6px); background:rgba(15,23,42,0.8); z-index:30;
+    }
+    h1{margin:0; font-size:clamp(20px, 3.2vw, 30px);}
+    .wrap{max-width:1100px; margin:16px auto; padding:0 16px}
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.00));
+      border:1px solid #1f2937; border-radius:14px; padding:18px; margin-bottom:14px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.25);
+    }
+    .q-title{font-weight:600; margin:0 0 10px; line-height:1.35}
+    .opt{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid #1f2937; border-radius:10px; cursor:pointer; margin:8px 0; background:#0b1224;}
+    .opt:hover{border-color:#334155}
+    .opt input{margin-top:3px}
+    .bar{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; padding:12px 16px; border-top:1px solid #1f2937; background:rgba(15,23,42,0.85); position:sticky; top:56px; z-index:25;}
+    .actions{position:sticky; bottom:0; background:rgba(15,23,42,0.85); backdrop-filter:blur(6px); padding:12px 16px; border-top:1px solid #1f2937; display:flex; gap:10px; justify-content:center}
+    button{
+      border:none; padding:12px 16px; border-radius:12px; font-weight:600; cursor:pointer;
+      background:linear-gradient(90deg, #06b6d4, #22d3ee); color:#041019; min-width:180px;
+    }
+    button.secondary{background:#0b1224; color:var(--text); border:1px solid #1f2937}
+    .result{margin-top:16px}
+    .badge{display:inline-block; padding:6px 10px; border-radius:999px; font-size:13px; font-weight:700}
+    .good{background:rgba(34,197,94,0.12); color:#86efac; border:1px solid rgba(34,197,94,0.35)}
+    .bad{background:rgba(239,68,68,0.12); color:#fecaca; border:1px solid rgba(239,68,68,0.35)}
+    .warn{background:rgba(245,158,11,0.12); color:#fde68a; border:1px solid rgba(245,158,11,0.35)}
+    details{border:1px dashed #334155; border-radius:12px; padding:10px 12px; margin-top:12px; background:#0b1224}
+    summary{cursor:pointer; font-weight:600}
+    .mistake{border-left:4px solid #ef4444; padding-left:10px; margin:10px 0}
+    .mistake .correct{color:#86efac}
+    .small{font-size:12px; color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header><h1>Examen</h1></header>
+
+  <div class="bar">
+    <button id="shuffleTop">Mezclar preguntas</button>
+    <button id="submitTop">Calcular puntaje</button>
+    <button id="resetTop" class="secondary">Reiniciar</button>
+  </div>
+
+  <div class="wrap" id="quiz"></div>
+
+  <div class="actions">
+    <button id="shuffle">Mezclar preguntas</button>
+    <button id="submit">Calcular puntaje</button>
+    <button id="reset" class="secondary">Reiniciar</button>
+  </div>
+
+  <div class="wrap">
+    <div id="result" class="card result" style="display:none"></div>
+  </div>
+
+<script>
+function shuffleInPlace(arr){
+  for(let i=arr.length-1; i>0; i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+function htmlEscape(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+const QUESTIONS=[
+  {q:"¿Cuál es la duración típica del <b>puerperio fisiológico</b> hasta el retorno a la normalidad?",
+   opts:["45–65 días (puede extenderse hasta la primera menstruación)","7–14 días (termina con los loquios serosos)","Hasta 20 días (fin de la involución cervical)","Exactamente 6 semanas en todas las mujeres"],ans:0},
+  {q:"El <b>puerperio inmediato</b> comprende:",opts:["Las primeras 24 horas tras parto o cesárea","Del día 2 al 7","Del día 7 al 45","Desde los 60 días hasta 1 año"],ans:0},
+  {q:"El <b>puerperio tardío</b> se considera:",opts:["Más de 60 días hasta 1 año posparto","Del día 7 al 45","Las 2 primeras horas postalumbramiento","Del día 2 al 7"],ans:0},
+  {q:"Durante las primeras 2 horas (puerperio precoz) el principal riesgo es:",opts:["Complicaciones <b>hemorrágicas</b>","Infección urinaria","Mastitis","Hipotiroidismo"],ans:0},
+  {q:"Inmediatamente tras el alumbramiento, el útero se palpa a nivel de:",opts:["Cicatriz umbilical (tamaño ≈50% menor)","Sínfisis del pubis","Fosa iliaca derecha","Hipocondrio izquierdo"],ans:0},
+  {q:"La <b>involución uterina</b> progresa aprox. a:",opts:["1 cm por día a partir del primer día","2 cm por día la primera semana","0,5 cm por día","1 cm cada 48 horas"],ans:0},
+  {q:"Peso uterino estimado: 1000–1200 g postparto inmediato; a la semana ≈500 g; a la 6.ª semana:",opts:["≈100 g (valor normal)","≈250 g","≈50 g","≈300 g"],ans:0},
+  {q:"Los <b>loquios</b> serohemáticos predominan:",opts:["Día 2 al 10","Primeras 24 h","Desde el día 11","Tras 6 semanas"],ans:0},
+  {q:"Los loquios <b>hemáticos/rubros</b> corresponden a:",opts:["Primeras 24 h, color rojo hemático puro","Día 2–10, rosados","Desde día 11, blanquecinos","Nunca deben existir"],ans:0},
+  {q:"Los loquios <b>serosos</b> comienzan:",opts:["≈Día 11, blancos/transparentes","Primeras 24 h, rojos","Día 2–10, rosados","Semana 6, amarillos"],ans:0},
+  {q:"Tiempo de <b>cicatrización endometrial basal</b> para regenerar endometrio:",opts:["≈16 días","≈7 días","≈30 días","≈45 días"],ans:0},
+  {q:"Cierre del <b>orificio cervical externo</b> posparto:",opts:["Día 12–14 ya está cerrado","Inmediatamente tras alumbramiento","Semana 6","Mes 3"],ans:0},
+  {q:"El <b>globo de seguridad de Pinard</b> y las <b>ligaduras vivientes</b> de Pinard tienen como fin:",opts:["Reducir superficie de implantación y colapsar vasos para controlar sangrado","Facilitar la expulsión fetal","Prevenir mastitis","Estimular lactogénesis II"],ans:0},
+  {q:"En fiebre poscesárea, el mnemónico <b>PUMA</b> orienta a causas por día. ¿Qué sugiere el <b>día 4</b>?",opts:["Causa mamaria (congestión/mastitis)","Atelectasia/neumonía","Infección urinaria","Abscesos intraabdominales"],ans:0},
+  {q:"Temperatura hasta 38°C en primeras 24 h posparto puede deberse a:",opts:["Esfuerzo muscular/deshidratación y debería ceder luego","Endometritis segura","Sepsis grave","Tromboembolismo pulmonar"],ans:0},
+  {q:"Hemorragia posparto se define, entre otros, como pérdida de:",opts:["≥500 ml tras parto vaginal o ≥1000 ml tras cesárea","≥300 ml tras parto vaginal","≥1500 ml en todo caso","≥200 ml tras alumbramiento"],ans:0},
+  {q:"La causa más frecuente de HPP corresponde a la T de:",opts:["<b>Tono</b> (atonia/hipotonia uterina)","Tejido","Trauma","Trombopatías"],ans:0},
+  {q:"Un factor de <b>alto riesgo</b> de HPP:",opts:["Placenta previa / acretismo","Trabajo de parto corto","Primigesta adolescente","Apgar bajo del RN"],ans:0},
+  {q:"Índice de <b>shock</b> (FC/PA sistólica) normal:",opts:["0,7–0,9","1,1–1,3","0,2–0,4",">1,5"],ans:0},
+  {q:"Índice de shock >1 indica típicamente:",opts:["Necesidad de transfusión (si pérdida aguda)","Deshidratación leve sin manejo","No implica gravedad","Solo control ambulatorio"],ans:0},
+  {q:"En <b>resucitación inicial</b> de HPP, ¿qué NO es parte correcta?",opts:["Infundir grandes volúmenes rápidos de glucosadas a chorro","Oxígeno alto flujo por máscara","Evitar hipotermia","Cristaloides isotónicos en bolos controlados"],ans:0},
+  {q:"Dosis habitual de <b>oxitocina</b> para atonía:",opts:["10–40 UI diluidas en 500–1000 ml en infusión","100 UI IV directo","1–2 UI IM cada 12 h","0,2 mg IV cada 2 h"],ans:0},
+  {q:"<b>Ergometrina (0,2 mg IM)</b> está contraindicada principalmente en:",opts:["Hipertensión arterial","Anemia","Fiebre","Asma"],ans:0},
+  {q:"<b>Misoprostol</b> para HPP (vía más usada en este contexto):",opts:["800–1000 µg vía rectal, dosis única","75 µg sublingual c/6 h","400 µg VO c/8 h por 3 días","2000 µg nasal"],ans:0},
+  {q:"<b>Ácido tranexámico</b> en HPP:",opts:["1 g IV en 10–30 min, ideal en la primera hora","500 mg IM c/6 h","2 g VO diario","Uso exclusivo en embarazo temprano"],ans:0},
+  {q:"Si falla manejo médico de atonía, la opción NO farmacológica adecuada:",opts:["Suturas hemostáticas (B-Lynch), balones intrauterinos, ligaduras arteriales, histerectomía","Incrementar solo oxitocina indefinidamente","Antibiótico de amplio espectro","Expectante sin intervención"],ans:0},
+  {q:"La <b>endometritis puerperal</b> aparece típicamente:",opts:["A los 2–3 días posparto/cesárea con fiebre y loquios fétidos","En las primeras 6 horas siempre","Después del día 14","Solo si hubo mastitis previa"],ans:0},
+  {q:"Factores que predisponen a endometritis puerperal:",opts:["RPM, corioamnionitis, múltiples tactos, restos placentarios","Bajo peso al nacer","Consumo de hierro","Epidural"],ans:0},
+  {q:"Antibióticos razonables para endometritis puerperal:",opts:["Cefalosporinas ± gentamicina ± metronidazol, o amoxi/clav; cobertura anaerobios","Solo macrólidos","Nitrofurantoína monoterapia","Penicilina benzatina única"],ans:0},
+  {q:"Antes de <b>legrado</b> por restos, conviene:",opts:["Antibioterapia 24 h para reducir riesgo de perforación/peritonitis","Hidratar y observar 48 h sin antibióticos","Dar AINES únicamente","Alta ambulatoria"],ans:0},
+  {q:"La <b>mastitis puerperal</b> se asocia a:",opts:["Dolor, calor, rubor; zonas eritematosas mal delimitadas; se continúa la lactancia","Fiebre sin signos locales y suspensión permanente de lactancia","Se cura solo con reposo","Etiología viral en la mayoría"],ans:0},
+  {q:"Antibióticos de elección habituales en mastitis:",opts:["Dicloxacilina/Cloxacilina o cefazolina; continuar extracción/lactancia","Ciprofloxacina sola por 3 días","Metronidazol único","Doxiciclina en cualquier trimestre"],ans:0},
+  {q:"El <b>absceso mamario</b> requiere:",opts:["Drenaje + antibióticos; suspender lactancia solo del pecho afectado según caso","Solo compresas frías","Evitar todo antibiótico","Aspirina y continuar sin control"],ans:0},
+  {q:"Signos sugerentes de <b>TVP</b> en puerperio:",opts:["Dolor y aumento de volumen <i>unilateral</i> con cambios de coloración","Dolor bilateral simétrico sin edema","Prurito generalizado","Úlcera varicosa inmediata"],ans:0},
+  {q:"Prueba de imagen clave para TVP:",opts:["Ecografía Doppler venosa","Radiografía simple","Gammagrafía ósea","RM de columna"],ans:0},
+  {q:"Ante <b>TEP</b> sospechoso en puerperio, estudio más usado:",opts:["Angio-TC pulmonar (angioTAC helicoidal)","Espirometría","Gasometría basta para diagnóstico","Eco FAST"],ans:0},
+  {q:"La <b>prolactina</b> principalmente:",opts:["Estimula <b>producción</b> de leche (lactogénesis); niveles altos bloquean FSH/LH (amenorrea)","Provoca eyección inmediata (reflejo eyectolácteo)","Contrae miometrio","Cierra conducto arterioso"],ans:0},
+  {q:"La <b>oxitocina</b> en lactancia:",opts:["Mediadora del <b>reflejo de eyección</b> contrayendo células mioepiteliales","Bloquea FSH/LH hipofisarias","Estimula producción proteica de la leche","Inhibe contracciones uterinas"],ans:0},
+  {q:"La <b>lactogénesis II</b> (activación secretora) ocurre típicamente:",opts:["Posnacimiento por caída de progesterona y pico de prolactina","En la semana 28 por LH alta","Por aumento de estrógenos","Solo si no hay succión"],ans:0},
+  {q:"El <b>calostro</b>:",opts:["Aparece 0–5 días; rico en proteínas e inmunoglobulinas; volúmenes bajos","Aparece tras 30 días","Es idéntico a leche de vaca","Contiene menos inmunoglobulinas que leche madura"],ans:0},
+  {q:"La <b>leche de transición</b> aparece:",opts:["Días 5–14; aumenta lactosa y grasas","Primeras 24 h","Desde día 11 exclusivamente proteínas","Tras 6 meses"],ans:0},
+  {q:"Producción diaria típica de <b>leche madura</b>:",opts:["≈700–800 ml/día","≈200 ml/día","≈1500 ml/día","≈3000 ml/día"],ans:0},
+  {q:"Evidencia de buen agarre/succión incluye:",opts:["Boca bien abierta, mentón y mejilla pegados, eversión labio inferior, deglución audible","Labios retraídos, mejillas hundidas","Dolor persistente en pezón","Solo succión del pezón sin areola"],ans:0},
+  {q:"<b>Contraindicación</b> absoluta/relativa para lactancia:",opts:["VIH sin control, herpes activo en mama, quimio/radioterapia, consumo de drogas","Uso de metronidazol","Anemia materna leve","Cesárea previa"],ans:0},
+  {q:"Lactancia materna exclusiva recomendada:",opts:["Primeros 6 meses; opcional continuar hasta 2 años","Hasta 3 meses","Solo en prematuros","Contraindicada tras cesárea"],ans:0},
+  {q:"Método MELA eficaz si:",opts:["Lactancia exclusiva con succión/extracción cada 2–3 h; sin menstruación","Solo extracción nocturna","Sola administración de oxitocina","Independiente de la succión"],ans:0},
+  {q:"Transporte placentario exclusivo de IgG:",opts:["Endocitosis/pinocitosis transplacentaria","Difusión simple","Transporte activo de Na+","Difusión facilitada por GLUT"],ans:0},
+  {q:"Periodo de mayor riesgo de <b>malformaciones estructurales</b>:",opts:["Embriogénesis/organogénesis (hasta 8.ª semana)","Semana 12–20 (solo funcional)","1–2 semana (solo noxas sin efecto)","Tercer trimestre"],ans:0},
+  {q:"Efecto típico si noxa actúa en <b>1–2 semanas</b> postconcepción:",opts:["Pérdida embrionaria/aborto (todo o nada)","Malformaciones cardiacas complejas","Hipoplasia cerebelosa","Hipoacusia"],ans:0},
+  {q:"Un fármaco <b>categoría X</b> (FDA) en embarazo:",opts:["Isotretinoína","Betametasona","Amoxicilina","Heparina de bajo peso"],ans:0},
+  {q:"AINES a partir de semana 32:",opts:["Riesgo de <b>cierre del ductus arterioso</b>; evitar","Inducen maduración pulmonar","Necesarios para MELA","Favorecen lactancia"],ans:0},
+  {q:"Teratógenos clásicos:",opts:["Warfarina, ácido valproico, retinoides, alcohol","Hierro, ácido fólico, penicilinas","Metformina, insulina, levotiroxina","Heparina, cefazolina, lactulosa"],ans:0},
+  {q:"Cambios maternos que alteran farmacocinética en embarazo:",opts:["↑ volumen plasmático y FG; motilidad intestinal lenta; cambios en CYP hepáticos","Disminuye volumen plasmático y FG","Aumenta motilidad intestinal","Placenta bloquea todo fármaco"],ans:0},
+  {q:"Mecanismo del <b>ácido tranexámico</b>:",opts:["Antifibrinolítico (evita degradación del coágulo)","Disminuye síntesis plaquetaria","Agonista de receptores de oxitocina","Vasoconstrictor alfa puro"],ans:0},
+  {q:"Signo temprano del <b>síndrome de Sheehan</b>:",opts:["Agalactia tras hemorragia masiva","Hipertensión refractaria","Hiperprolactinemia","Hiperglucemia severa"],ans:0},
+  {q:"En <b>cesárea programada</b>, la leche madura puede establecerse:",opts:["3–4 días (algo más tardía que en parto vaginal)","12 h posparto","Al séptimo día siempre","Inmediatamente tras expulsivo"],ans:0}
+];
+
+const quizEl=document.getElementById('quiz');
+
+function render(){
+  quizEl.innerHTML='';
+  QUESTIONS.forEach((item, idx)=>{
+    const options=item.opts.map((t,i)=>({t,i}));
+    shuffleInPlace(options);
+    const correctAfterShuffle=options.findIndex(o=>o.i===item.ans);
+    const qCard=document.createElement('div');
+    qCard.className='card';
+    qCard.dataset.qindex=idx;
+    qCard.dataset.correct=correctAfterShuffle;
+
+    const title=document.createElement('p');
+    title.className='q-title';
+    title.innerHTML=`<span>Q${idx+1}.</span> ${item.q}`;
+    qCard.appendChild(title);
+
+    options.forEach((o,j)=>{
+      const id=`q${idx}_opt${j}`;
+      const label=document.createElement('label');
+      label.className='opt';
+      label.setAttribute('for',id);
+      label.innerHTML=`<input type="radio" id="${id}" name="q${idx}" value="${j}"/><div>${o.t}</div>`;
+      qCard.appendChild(label);
+    });
+    quizEl.appendChild(qCard);
+  });
+}
+
+function computeScore(){
+  const cards=Array.from(document.querySelectorAll('.card'));
+  let correct=0, answered=0;
+  const mistakes=[], unanswered=[];
+  cards.forEach((card, idx)=>{
+    const correctIdx=parseInt(card.dataset.correct,10);
+    const chosen=card.querySelector(`input[name="q${idx}"]:checked`);
+    if(!chosen){ unanswered.push(idx+1); return; }
+    answered++;
+    const val=parseInt(chosen.value,10);
+    if(val===correctIdx){ correct++; }
+    else{
+      const opts=Array.from(card.querySelectorAll('.opt div')).map(d=>d.innerText.trim());
+      mistakes.push({n:idx+1, q: card.querySelector('.q-title').innerText, your:opts[val], correctText:opts[correctIdx]});
+    }
+  });
+  const total=cards.length;
+  const score=answered>0?Math.round((correct/answered)*100):0;
+  const res=document.getElementById('result');
+  res.style.display='block';
+  res.innerHTML=`
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <span class="badge ${score>=70?'good':(score>=50?'warn':'bad')}">Puntaje: ${score}/100</span>
+      <span class="badge">Correctas: ${correct}/${answered} respondidas</span>
+      <span class="small">Respondidas: ${answered}/${total}</span>
+    </div>
+    ${mistakes.length?`<details open><summary>Errores (${mistakes.length})</summary>
+      <div style="margin-top:8px">
+        ${mistakes.map(m=>`
+          <div class="mistake">
+            <div><b>Q${m.n}</b> — ${htmlEscape(m.q.replace(/^Q\\d+\\.\\s*/,'')).trim()}</div>
+            <div>Tu respuesta: <span class="bad">${htmlEscape(m.your)}</span></div>
+            <div>Correcta: <span class="correct">${htmlEscape(m.correctText||'(ver enunciado)')}</span></div>
+          </div>
+        `).join('')}
+      </div></details>`:`<div class="good badge" style="margin-top:10px">Sin errores en lo respondido.</div>`}
+    ${unanswered.length?`<details><summary>Sin responder (${unanswered.length})</summary>
+      <div class="small" style="margin-top:8px">${unanswered.map(n=>`<div>Q${n}</div>`).join('')}</div></details>`:''}
+  `;
+  window.scrollTo({top:res.offsetTop-70, behavior:'smooth'});
+}
+
+// Eventos (top y bottom)
+function attachEvents(){
+  const shuffleBtns=[document.getElementById('shuffle'),document.getElementById('shuffleTop')].filter(Boolean);
+  const submitBtns=[document.getElementById('submit'),document.getElementById('submitTop')].filter(Boolean);
+  const resetBtns=[document.getElementById('reset'),document.getElementById('resetTop')].filter(Boolean);
+
+  shuffleBtns.forEach(b=>b.addEventListener('click',()=>{shuffleInPlace(QUESTIONS); render(); document.getElementById('result').style.display='none';}));
+  submitBtns.forEach(b=>b.addEventListener('click',computeScore));
+  resetBtns.forEach(b=>b.addEventListener('click',()=>{render(); document.getElementById('result').style.display='none';}));
+}
+
+// Inicial
+render();
+attachEvents();
+</script>
+</body>
+</html>
